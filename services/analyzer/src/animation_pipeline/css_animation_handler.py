@@ -1,0 +1,2 @@
+class CSSAnimationHandler:
+    pass

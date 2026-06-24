@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/gateway.Dockerfile
+      target: development
+    volumes:
+      - ./apps/gateway:/app/apps/gateway
+    working_dir: /app/apps/gateway
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
+
+  llm-gateway:
+    volumes:
+      - ./services/llm-gateway/litellm_config.yaml:/app/litellm_config.yaml
+
+  crawler:
+    build:
+      target: development
+    volumes:
+      - ./services/crawler:/app/services/crawler
+    working_dir: /app/services/crawler
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8001 --reload
+
+  analyzer:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/analyzer.Dockerfile
+    volumes:
+      - ./services/analyzer:/app/services/analyzer
+    working_dir: /app/services/analyzer
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8002 --reload
+
+  agents:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/agents.Dockerfile
+    volumes:
+      - ./agents:/app/agents
+    working_dir: /app/agents
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8004 --reload
+
+  generator:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/generator.Dockerfile
+    volumes:
+      - ./services/generator:/app/services/generator
+    working_dir: /app/services/generator
+    command: uvicorn src.main:app --host 0.0.0.0 --port 8003 --reload

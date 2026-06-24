@@ -1,0 +1,143 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-websynth}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-websynth_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-websynth_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-websynth} -d ${POSTGRES_DB:-websynth_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  minio:
+    image: minio/minio
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-admin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-admin123}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/gateway.Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-websynth}:${POSTGRES_PASSWORD:-websynth_pass}@postgres:5432/${POSTGRES_DB:-websynth_db}
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-admin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-admin123}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  llm-gateway:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/llm-gateway.Dockerfile
+    ports:
+      - "4000:4000"
+    environment:
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+
+  crawler:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/crawler.Dockerfile
+    ports:
+      - "8001:8001"
+    environment:
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-admin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-admin123}
+    depends_on:
+      - minio
+
+  analyzer:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/analyzer.Dockerfile
+    ports:
+      - "8002:8002"
+    environment:
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-admin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-admin123}
+      - LITELLM_API_BASE=http://llm-gateway:4000
+    depends_on:
+      - minio
+      - llm-gateway
+
+  generator:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/generator.Dockerfile
+    ports:
+      - "8003:8003"
+    environment:
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-admin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-admin123}
+      - LITELLM_API_BASE=http://llm-gateway:4000
+    depends_on:
+      - minio
+      - llm-gateway
+
+  agents:
+    build:
+      context: .
+      dockerfile: infrastructure/docker/agents.Dockerfile
+    ports:
+      - "8004:8004"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://${POSTGRES_USER:-websynth}:${POSTGRES_PASSWORD:-websynth_pass}@postgres:5432/${POSTGRES_DB:-websynth_db}
+      - REDIS_URL=redis://redis:6379/0
+      - MINIO_ENDPOINT=minio:9000
+      - MINIO_ACCESS_KEY=${MINIO_ROOT_USER:-admin}
+      - MINIO_SECRET_KEY=${MINIO_ROOT_PASSWORD:-admin123}
+      - LITELLM_API_BASE=http://llm-gateway:4000
+    depends_on:
+      - minio
+      - llm-gateway
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
