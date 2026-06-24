@@ -4,4 +4,6 @@ from src.models.design_tokens import DesignTokens
 from src.models.animation_spec import AnimationSpec
 
 def test_models():
-    assert True
+    spec = ComponentSpec(id="btn", type="Button")
+    assert spec.id == "btn"
+    assert spec.type == "Button"

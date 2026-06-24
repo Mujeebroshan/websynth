@@ -7,18 +7,20 @@ from src.orchestrator import GeneratorOrchestrator
 app = FastAPI(title="Generator Service")
 orchestrator = GeneratorOrchestrator()
 
+from src.clients.llm_client import LLMClient
+from src.prompts.repair_prompt import REPAIR_SYSTEM_PROMPT
+
+class PartialGenerateRequest(BaseModel):
+    project_id: str
+    code: str
+    errors: list
+    framework: str
+
 class GenerateRequest(BaseModel):
     analysis_result_path: str
     project_id: str
     output_format: str
     job_id: str
-
-class PartialGenerateRequest(BaseModel):
-    component_id: str
-    component_spec: Dict[str, Any]
-    current_code: str
-    error_classification: str
-    output_format: str
 
 async def run_generate_task_async(req: GenerateRequest):
     try:
@@ -37,8 +39,29 @@ async def generate(req: GenerateRequest, background_tasks: BackgroundTasks):
 
 @app.post("/generate/partial")
 async def partial_generate(req: PartialGenerateRequest):
-    # TODO: Orchestrate partial regeneration using repair_prompt.py
-    return {"patched_code": ""}
+    llm = LLMClient()
+    
+    error_class = "general"
+    for e in req.errors:
+        if e.get("type") == "classification":
+            error_class = e.get("category", "general")
+            break
+            
+    error_str = ", ".join([e.get("message", e.get("error", "unknown error")) for e in req.errors])
+    
+    user_prompt = f"""
+Format: {req.framework}
+Errors to fix: {error_str}
+Error Class: {error_class}
+
+Current Code:
+{req.code}
+
+Generate the fully repaired code based on these errors.
+"""
+    patched_code = await llm.generate_completion(REPAIR_SYSTEM_PROMPT, user_prompt, temperature=0.1)
+    
+    return {"patched_code": patched_code}
 
 @app.get("/health")
 async def health():

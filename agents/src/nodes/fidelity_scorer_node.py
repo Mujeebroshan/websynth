@@ -1,19 +1,19 @@
 from src.state.pipeline_state import PipelineState
 from src.tools.websocket_tool import WebSocketTool
-import random
+from src.nodes.scorers.html_scorer import score_html
+from src.nodes.scorers.react_scorer import score_react
 
 async def fidelity_scorer(state: PipelineState) -> dict:
     ws = WebSocketTool()
     await ws.broadcast_progress(state["job_id"], "CORRECT", 95, "Scoring fidelity vs original...")
     
-    # Mocking score progression: typically increases with each iteration
-    current_score = state.get("score", 0.0)
-    improvement = random.uniform(2.0, 10.0)
-    new_score = min(100.0, current_score + improvement)
+    gen_code = state.get("generated_code", "")
+    target_framework = state.get("target_framework", "react")
     
-    # To test exit conditions, let's bump the score higher on first pass
-    if current_score == 0.0:
-        new_score = random.uniform(85.0, 96.0)
+    if target_framework == "react":
+        new_score = score_react(gen_code)
+    else:
+        new_score = score_html(gen_code)
         
     history = state.get("score_history", [])
     new_history = history + [new_score]

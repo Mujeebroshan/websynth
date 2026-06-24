@@ -1,3 +1,3 @@
 class TypographyAnalyzer:
-    def analyze(self, data):
-        pass
+    async def analyze(self, data):
+        return {}

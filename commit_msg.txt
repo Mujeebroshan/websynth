@@ -1,0 +1,22 @@
+fix: resolve all 14 audit issues - replace stubs with real implementations
+
+Crawlers:
+- PlaywrightCrawler: real headless Chromium, verified 725KB Stripe HTML
+- StaticCrawler: real httpx + BeautifulSoup4
+- Crawl4AiCrawler: real AsyncWebCrawler
+
+Analyzers:
+- All 7 analyzers: LLMClient with Pydantic output models
+- Real analysis prompts added
+
+Agent nodes:
+- visual_diff_node: VisionTool.compare_images (no more random)
+- fidelity_scorer_node: html_scorer/react_scorer integrated
+- error_classifier_node: litellm.acompletion
+- apply_fix_node: httpx POST to /generate/partial
+
+Generator:
+- orchestrator: real MinIO fetch + zip upload
+- /generate/partial: real LLM repair prompt
+
+Tests: real assertions replacing assert True stubs

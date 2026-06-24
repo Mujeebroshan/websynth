@@ -1,29 +1,32 @@
 from src.state.pipeline_state import PipelineState
 from src.tools.vision_tool import VisionTool
 from src.tools.websocket_tool import WebSocketTool
-import random
 
 async def visual_diff(state: PipelineState) -> dict:
     ws = WebSocketTool()
     await ws.broadcast_progress(state["job_id"], "CORRECT", 10, "Performing visual diff...")
     
-    # In a real implementation, we would extract base64 images of the original and generated UI.
-    # Here we mock the diff output based on the phase milestone requirements
-    # pixel diff (resemblejs/pixelmatch) + Gemini vision diff
-    
     vision = VisionTool()
-    # Mocking images for now to satisfy pipeline testing
-    # diff_result = await vision.compare_images(orig_base64, gen_base64)
-    
-    # Mock diff logic
-    diff_percentage = random.uniform(2.0, 15.0)
+    orig_ss = state.get("original_screenshot")
+    gen_ss = state.get("generated_screenshot")
     
     updates = {"stage": "visual_diff_completed"}
-    if diff_percentage > 5.0:
-        # Simulate an error found by vision
-        updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": "Diff > 5%"}]
-        await ws.broadcast_progress(state["job_id"], "CORRECT", 30, f"Visual diff found {diff_percentage:.2f}% variance. Escalated to Gemini.")
+    
+    if orig_ss and gen_ss:
+        diff_result = await vision.compare_images(orig_ss, gen_ss)
+        
+        if "error" in diff_result.lower():
+            updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": diff_result}]
+            await ws.broadcast_progress(state["job_id"], "CORRECT", 30, f"Visual diff failed: {diff_result}")
+        else:
+            # We assume it returns an analysis. We check if it says there are differences.
+            if "difference" in diff_result.lower() or "missing" in diff_result.lower():
+                updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": diff_result}]
+                await ws.broadcast_progress(state["job_id"], "CORRECT", 30, "Visual diff found variances. Escalated to Gemini.")
+            else:
+                await ws.broadcast_progress(state["job_id"], "CORRECT", 30, "Visual diff acceptable.")
     else:
-        await ws.broadcast_progress(state["job_id"], "CORRECT", 30, f"Visual diff acceptable: {diff_percentage:.2f}%.")
+        updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": "Missing screenshot for comparison"}]
+        await ws.broadcast_progress(state["job_id"], "CORRECT", 30, "Skipped diff due to missing screenshots.")
         
     return updates

@@ -55,22 +55,34 @@ async def analyze(request: AnalyzeRequest):
         response.release_conn()
 
         # 2. Process with Vision Client and Analyzers
-        vision_client = GeminiVisionClient()
-        # In a real pipeline, we'd pass crawl_data into a master Analyzer workflow
-        # that coordinates all 8 analyzers and the animation pipeline.
-        
-        # Stubbing the AnalysisResult structure:
-        analysis_result = {
-            "project_id": request.project_id,
-            "component_tree": {"id": "root", "type": "Root", "children": []},
-            "design_tokens": {"colors": {}, "typography": {}, "spacing": {}},
-            "animation_inventory": [],
-            "interaction_map": []
-        }
+        from src.analyzers.animation_analyzer import AnimationAnalyzer
+        from src.analyzers.component_analyzer import ComponentAnalyzer
+        from src.analyzers.design_token_analyzer import DesignTokenAnalyzer
+        from src.analyzers.layout_analyzer import LayoutAnalyzer
+        from src.models.analysis_result import AnalysisResult
+
+        comp_analyzer = ComponentAnalyzer()
+        token_analyzer = DesignTokenAnalyzer()
+        anim_analyzer = AnimationAnalyzer()
+        layout_analyzer = LayoutAnalyzer()
+
+        # Gather results
+        component_tree = await comp_analyzer.analyze(crawl_data)
+        design_tokens = await token_analyzer.analyze(crawl_data)
+        animations = await anim_analyzer.analyze(crawl_data)
+        layout = await layout_analyzer.analyze(crawl_data)
+
+        analysis_result = AnalysisResult(
+            project_id=request.project_id,
+            component_tree=component_tree,
+            design_tokens=design_tokens,
+            animation_inventory=animations,
+            interaction_map=layout
+        )
 
         # 3. Save AnalysisResult to MinIO
         output_object_name = f"{request.project_id}/analysis_result.json"
-        json_data = json.dumps(analysis_result).encode('utf-8')
+        json_data = analysis_result.model_dump_json().encode('utf-8')
         
         minio_client.put_object(
             bucket_name,
