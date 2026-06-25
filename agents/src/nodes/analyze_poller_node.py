@@ -17,5 +17,5 @@ async def analyze_poller(state: PipelineState) -> dict:
             return {"analysis_result_path": path, "stage": "analyze_completed"}
         await asyncio.sleep(2)
         
-    errors = state["errors"] + [{"node": "analyze_poller", "error": "Timeout waiting for AnalysisResult in MinIO"}]
-    return {"errors": errors}
+    pipeline_errors = state.get("pipeline_errors", []) + [{"node": "analyze_poller", "error": "Timeout waiting for AnalysisResult in MinIO"}]
+    return {"pipeline_errors": pipeline_errors}

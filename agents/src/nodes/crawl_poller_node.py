@@ -17,8 +17,11 @@ async def crawl_poller(state: PipelineState) -> dict:
             
             data = minio.read_json(path)
             orig_screenshot = None
-            if data and "screenshot_base64" in data:
-                orig_screenshot = data["screenshot_base64"]
+            if data:
+                if "page_data" in data and "screenshot_path" in data["page_data"] and data["page_data"]["screenshot_path"]:
+                    orig_screenshot = data["page_data"]["screenshot_path"]
+                elif "screenshot_base64" in data and data["screenshot_base64"]:
+                    orig_screenshot = data["screenshot_base64"]
                 
             return {
                 "crawl_result_path": path, 
@@ -27,5 +30,5 @@ async def crawl_poller(state: PipelineState) -> dict:
             }
         await asyncio.sleep(2)
         
-    errors = state["errors"] + [{"node": "crawl_poller", "error": "Timeout waiting for CrawlResult in MinIO"}]
-    return {"errors": errors}
+    pipeline_errors = state.get("pipeline_errors", []) + [{"node": "crawl_poller", "error": "Timeout waiting for CrawlResult in MinIO"}]
+    return {"pipeline_errors": pipeline_errors}

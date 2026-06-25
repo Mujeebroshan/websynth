@@ -19,7 +19,8 @@ class PipelineState(TypedDict, total=False):
     target_framework: Optional[str]
     generated_code: Optional[str]
     
-    errors: List[dict]
+    pipeline_errors: List[dict]
+    visual_findings: List[dict]
     iterations: int
     score: float
     score_history: List[float]

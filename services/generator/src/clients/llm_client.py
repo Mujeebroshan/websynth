@@ -5,7 +5,7 @@ class LLMClient:
     def __init__(self):
         # Default to the internal LiteLLM gateway
         self.api_base = os.getenv("LITELLM_API_BASE", "http://llm-gateway:4000")
-        self.model = "gpt-oss-120b"
+        self.model = os.getenv("CODEGEN_MODEL", "codegen-primary")
         
     async def generate_completion(self, system_prompt: str, user_prompt: str, temperature: float = 0.2) -> str:
         headers = {

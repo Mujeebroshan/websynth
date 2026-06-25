@@ -19,13 +19,13 @@ async def apply_fix(state: PipelineState) -> dict:
             payload = {
                 "project_id": state["project_id"],
                 "code": state.get("generated_code", ""),
-                "errors": state.get("errors", []),
+                "errors": state.get("visual_findings", []),
                 "framework": state.get("target_framework", "react")
             }
             response = await client.post(f"{generator_url}/generate/partial", json=payload)
             if response.status_code == 200:
                 data = response.json()
-                updates["generated_code"] = data.get("code", state.get("generated_code", ""))
+                updates["generated_code"] = data.get("patched_code", data.get("code", state.get("generated_code", "")))
                 await ws.broadcast_progress(state["job_id"], "CORRECT", 90, f"Fixes applied via Generator. Iteration {updates['iterations']}.")
             else:
                 await ws.broadcast_progress(state["job_id"], "CORRECT", 90, f"Generator error: {response.status_code}")

@@ -54,6 +54,25 @@ class PlaywrightCrawler(BaseCrawler):
             h2t.ignore_images = False
             markdown_content = h2t.handle(html_content)
 
+            import base64
+            # Capture full page screenshot
+            screenshot_bytes = await page.screenshot(full_page=True)
+            screenshot_b64 = base64.b64encode(screenshot_bytes).decode('utf-8')
+
+            # Extract media assets
+            media_assets = await page.evaluate('''() => {
+                const getSrcs = (selector) => Array.from(document.querySelectorAll(selector)).map(el => el.src || el.currentSrc || el.getAttribute('srcset') || '').filter(Boolean);
+                const getLinks = (selector, attr) => Array.from(document.querySelectorAll(selector)).map(el => el.getAttribute(attr) || el[attr]).filter(Boolean);
+                return {
+                    images: getSrcs('img, picture source'),
+                    videos: getSrcs('video, video source'),
+                    posters: Array.from(document.querySelectorAll('video[poster]')).map(v => v.getAttribute('poster')).filter(Boolean),
+                    embeds: Array.from(document.querySelectorAll('iframe')).map(i => i.src).filter(Boolean),
+                    css: getLinks('link[rel="stylesheet"]', 'href'),
+                    js: getLinks('script[src]', 'src')
+                };
+            }''')
+
             page_data = PageData(
                 url=url, 
                 title=title, 
@@ -63,15 +82,33 @@ class PlaywrightCrawler(BaseCrawler):
                 meta_tags=meta_tags
             )
             
-            # Initialize an empty asset manifest (will be populated by extractors later)
-            assets = AssetManifest()
+            assets = AssetManifest(
+                images=list(set(media_assets['images'])),
+                videos=list(set(media_assets['videos'])),
+                video_posters=list(set(media_assets['posters'])),
+                embeds=list(set(media_assets['embeds'])),
+                css_files=list(set(media_assets['css'])),
+                js_files=list(set(media_assets['js']))
+            )
             
             await browser.close()
             
+            from src.processors.css_variable_extractor import CssVariableExtractor
+            from src.processors.js_library_detector import JsLibraryDetector
+            from src.processors.breakpoint_extractor import BreakpointExtractor
+            
+            css_vars = CssVariableExtractor().extract(css_content)
+            detected_libs = JsLibraryDetector().extract(list(set(media_assets['js']))) if hasattr(JsLibraryDetector, 'extract') else JsLibraryDetector().detect(list(set(media_assets['js'])))
+            breakpoints = BreakpointExtractor().extract(css_content)
+
             result = CrawlResult(
                 project_id=project_id, 
                 page_data=page_data, 
-                assets=assets, 
+                assets=assets,
+                screenshot_base64=screenshot_b64,
+                css_variables=css_vars,
+                detected_libraries=detected_libs,
+                breakpoints=breakpoints,
                 storage_path=f"minio://websynth-assets/{project_id}/crawl_result.json"
             )
             return result

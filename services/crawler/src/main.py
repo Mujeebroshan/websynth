@@ -55,6 +55,20 @@ async def crawl(request: CrawlRequest):
         object_name = f"{request.project_id}/crawl_result.json"
         
         if minio_client:
+            # Upload screenshot if exists
+            if getattr(result, "screenshot_base64", None):
+                import base64
+                screenshot_bytes = base64.b64decode(result.screenshot_base64)
+                screenshot_name = f"{request.project_id}/screenshot.png"
+                minio_client.put_object(
+                    "websynth-assets",
+                    screenshot_name,
+                    io.BytesIO(screenshot_bytes),
+                    length=len(screenshot_bytes),
+                    content_type="image/png"
+                )
+                result.page_data.screenshot_path = f"minio://websynth-assets/{screenshot_name}"
+
             json_data = result.model_dump_json().encode('utf-8')
             minio_client.put_object(
                 "websynth-assets",

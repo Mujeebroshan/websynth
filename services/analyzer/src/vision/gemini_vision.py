@@ -11,7 +11,7 @@ class GeminiVisionClient:
         Send image data to the LiteLLM gateway for processing via gemini-3.5-flash.
         """
         response = await litellm.acompletion(
-            model="gemini/gemini-3.5-flash",
+            model=os.getenv("VISION_MODEL", "vision-primary"),
             messages=[
                 {
                     "role": "user",

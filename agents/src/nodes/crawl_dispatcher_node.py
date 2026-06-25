@@ -15,6 +15,6 @@ async def crawl_dispatcher(state: PipelineState) -> dict:
         updates["crawl_result_path"] = response.get("result_path")
         await ws.broadcast_progress(state["job_id"], "CRAWL", 50, "Crawl job completed by crawler service.")
     else:
-        updates["errors"] = state["errors"] + [{"node": "crawl_dispatcher", "error": "Crawl dispatch failed"}]
+        updates["pipeline_errors"] = state.get("pipeline_errors", []) + [{"node": "crawl_dispatcher", "error": "Crawl dispatch failed"}]
         
     return updates

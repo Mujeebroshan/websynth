@@ -7,7 +7,7 @@ from typing import Dict, Any, Optional
 class LLMClient:
     def __init__(self):
         self.gateway_url = os.getenv("LLM_GATEWAY_URL", "http://llm-gateway:4000/v1/chat/completions")
-        self.default_model = os.getenv("DEFAULT_MODEL", "gemini-1.5-pro")
+        self.default_model = os.getenv("DEFAULT_MODEL", "vision-primary")
 
     async def generate_json(self, system_prompt: str, user_prompt: str, retries: int = 3) -> Optional[Dict[str, Any]]:
         headers = {"Content-Type": "application/json"}

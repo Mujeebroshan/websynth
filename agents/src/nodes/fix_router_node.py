@@ -7,7 +7,7 @@ async def fix_router(state: PipelineState) -> dict:
     
     updates = {"stage": "fix_routed"}
     
-    classifications = [e for e in state["errors"] if e.get("node") == "error_classifier"]
+    classifications = [e for e in state.get("visual_findings", []) if e.get("node") == "error_classifier"]
     if classifications:
         category = classifications[-1].get("category", "layout")
         await ws.broadcast_progress(state["job_id"], "CORRECT", 70, f"Selected {category} fixer.")

@@ -8,7 +8,8 @@ async def error_handler(state: PipelineState) -> dict:
     
     await db.update_job_status(state["job_id"], "failed")
     
-    last_error = state["errors"][-1] if state["errors"] else {"error": "Unknown error"}
+    pipeline_errors = state.get("pipeline_errors", [])
+    last_error = pipeline_errors[-1] if pipeline_errors else {"error": "Unknown error"}
     await ws.broadcast_progress(state["job_id"], "FAILED", 100, f"Pipeline failed: {last_error.get('error')}")
     
     return {"stage": "failed"}

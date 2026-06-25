@@ -82,3 +82,7 @@ async def run_pipeline(req: RunRequest, background_tasks: BackgroundTasks):
 @app.get("/health")
 def health():
     return {"status": "ok"}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run("src.main:app", host="0.0.0.0", port=8004, reload=False)

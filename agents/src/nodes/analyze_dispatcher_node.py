@@ -15,6 +15,6 @@ async def analyze_dispatcher(state: PipelineState) -> dict:
         updates["analysis_result_path"] = response.get("result_path")
         await ws.broadcast_progress(state["job_id"], "ANALYZE", 50, "Analysis job completed by analyzer service.")
     else:
-        updates["errors"] = state["errors"] + [{"node": "analyze_dispatcher", "error": "Analyze dispatch failed"}]
+        updates["pipeline_errors"] = state.get("pipeline_errors", []) + [{"node": "analyze_dispatcher", "error": "Analyze dispatch failed"}]
         
     return updates

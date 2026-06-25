@@ -4,6 +4,8 @@ from .style_generator import StyleGenerator
 from .config_generator import ConfigGenerator
 from .router_generator import RouterGenerator
 from .hook_generator import HookGenerator
+from src.generators.animations.animation_dispatcher import AnimationDispatcher
+import asyncio
 
 class NextJSGenerator:
     def __init__(self, llm_client, env):
@@ -15,6 +17,7 @@ class NextJSGenerator:
         self.configs = ConfigGenerator(env)
         self.router = RouterGenerator()
         self.hooks = HookGenerator(llm_client, env)
+        self.animations = AnimationDispatcher(llm_client, env)
 
     async def generate(self, analysis_result) -> dict:
         files = {}
@@ -36,6 +39,12 @@ class NextJSGenerator:
         # 5. Hooks
         files.update(await self.hooks.generate(analysis_result.interaction_map))
         
-        # 6. Animation stuff injected? Actually animations are handled via the animation dispatcher inside component/page generation.
-        # But for now, we just return the assembled dict.
+        # 6. Animations
+        if hasattr(analysis_result, "animation_inventory") and analysis_result.animation_inventory:
+            anim_tasks = [self.animations.generate_animation(a, "nextjs") for a in analysis_result.animation_inventory]
+            anim_results = await asyncio.gather(*anim_tasks)
+            animation_code = "\n".join([res.get("code", "") for res in anim_results])
+            if animation_code:
+                files["components/Animations.tsx"] = animation_code
+        
         return files

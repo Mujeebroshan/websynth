@@ -1,24 +1,44 @@
 model_list:
-  # Vision (Primary)
-  - model_name: gemini-3.5-flash
+  # Primary: Gemini 3.1 Flash Lite — 15 RPM, 500 RPD (most generous free tier)
+  - model_name: vision-primary
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: codegen-primary
+    litellm_params:
+      model: gemini/gemini-3.1-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Fallback 1: Gemini 3.5 Flash — 5 RPM, 20 RPD
+  - model_name: vision-fallback-1
     litellm_params:
       model: gemini/gemini-3.5-flash
       api_key: os.environ/GEMINI_API_KEY
-  # Vision (Fallback / Bulk)
-  - model_name: gemini-3.5-flash-lite
+  - model_name: codegen-fallback-1
     litellm_params:
-      model: gemini/gemini-3.5-flash-lite
+      model: gemini/gemini-3.5-flash
       api_key: os.environ/GEMINI_API_KEY
-  
-  # Code Gen (Fallback 1)
-  - model_name: gpt-oss-120b
+
+  # Fallback 2: Gemini 3 Flash — 5 RPM, 20 RPD
+  - model_name: vision-fallback-2
     litellm_params:
-      model: groq/openai/gpt-oss-120b
-      api_key: os.environ/GROQ_API_KEY
-  # Code Gen (Fallback 2)
-  - model_name: qwen3.6-27b
+      model: gemini/gemini-3-flash
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: codegen-fallback-2
     litellm_params:
-      model: groq/qwen/qwen3.6-27b
+      model: gemini/gemini-3-flash
+      api_key: os.environ/GEMINI_API_KEY
+
+  # Fallback 3: OpenRouter (free models available)
+  - model_name: codegen-fallback-3
+    litellm_params:
+      model: openrouter/google/gemini-2.5-flash-preview-05-20
+      api_key: os.environ/OPENROUTER_API_KEY
+
+  # Fallback 4: Groq (text-only, fast)
+  - model_name: codegen-fallback-4
+    litellm_params:
+      model: groq/llama-3.3-70b-versatile
       api_key: os.environ/GROQ_API_KEY
 
 litellm_settings:
@@ -26,5 +46,14 @@ litellm_settings:
 
 router_settings:
   routing_strategy: usage-based-routing-v2
-  num_retries: 2
+  num_retries: 3
   timeout: 300
+  retry_after: 5
+  allowed_fails: 3
+  fallbacks:
+    - vision-primary: [vision-fallback-1, vision-fallback-2]
+    - vision-fallback-1: [vision-fallback-2]
+    - codegen-primary: [codegen-fallback-1, codegen-fallback-2, codegen-fallback-3, codegen-fallback-4]
+    - codegen-fallback-1: [codegen-fallback-2, codegen-fallback-3, codegen-fallback-4]
+    - codegen-fallback-2: [codegen-fallback-3, codegen-fallback-4]
+    - codegen-fallback-3: [codegen-fallback-4]

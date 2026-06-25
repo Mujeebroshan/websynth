@@ -16,17 +16,16 @@ async def visual_diff(state: PipelineState) -> dict:
         diff_result = await vision.compare_images(orig_ss, gen_ss)
         
         if "error" in diff_result.lower():
-            updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": diff_result}]
+            updates["pipeline_errors"] = state.get("pipeline_errors", []) + [{"node": "visual_diff", "type": "visual", "message": diff_result}]
             await ws.broadcast_progress(state["job_id"], "CORRECT", 30, f"Visual diff failed: {diff_result}")
         else:
-            # We assume it returns an analysis. We check if it says there are differences.
             if "difference" in diff_result.lower() or "missing" in diff_result.lower():
-                updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": diff_result}]
+                updates["visual_findings"] = state.get("visual_findings", []) + [{"node": "visual_diff", "type": "visual", "message": diff_result}]
                 await ws.broadcast_progress(state["job_id"], "CORRECT", 30, "Visual diff found variances. Escalated to Gemini.")
             else:
                 await ws.broadcast_progress(state["job_id"], "CORRECT", 30, "Visual diff acceptable.")
     else:
-        updates["errors"] = state["errors"] + [{"node": "visual_diff", "type": "visual", "message": "Missing screenshot for comparison"}]
+        updates["pipeline_errors"] = state.get("pipeline_errors", []) + [{"node": "visual_diff", "type": "visual", "message": "Missing screenshot for comparison"}]
         await ws.broadcast_progress(state["job_id"], "CORRECT", 30, "Skipped diff due to missing screenshots.")
         
     return updates

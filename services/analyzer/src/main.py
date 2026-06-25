@@ -59,25 +59,50 @@ async def analyze(request: AnalyzeRequest):
         from src.analyzers.component_analyzer import ComponentAnalyzer
         from src.analyzers.design_token_analyzer import DesignTokenAnalyzer
         from src.analyzers.layout_analyzer import LayoutAnalyzer
+        from src.analyzers.color_analyzer import ColorAnalyzer
+        from src.analyzers.typography_analyzer import TypographyAnalyzer
+        from src.analyzers.interaction_analyzer import InteractionAnalyzer
         from src.models.analysis_result import AnalysisResult
 
         comp_analyzer = ComponentAnalyzer()
         token_analyzer = DesignTokenAnalyzer()
         anim_analyzer = AnimationAnalyzer()
         layout_analyzer = LayoutAnalyzer()
+        color_analyzer = ColorAnalyzer()
+        typo_analyzer = TypographyAnalyzer()
+        interaction_analyzer = InteractionAnalyzer()
 
-        # Gather results
+        # Gather results (in parallel where possible, but await sequentially for now)
         component_tree = await comp_analyzer.analyze(crawl_data)
-        design_tokens = await token_analyzer.analyze(crawl_data)
+        
+        # Design tokens combine three analyzers
+        base_tokens = await token_analyzer.analyze(crawl_data)
+        colors = await color_analyzer.analyze(crawl_data)
+        typography = await typo_analyzer.analyze(crawl_data)
+        
+        # Update base tokens with specialized analyzer outputs
+        if colors:
+            base_tokens.colors.update(colors)
+        if typography:
+            base_tokens.typography.update(typography)
+            
         animations = await anim_analyzer.analyze(crawl_data)
         layout = await layout_analyzer.analyze(crawl_data)
+        interactions = await interaction_analyzer.analyze(crawl_data)
+
+        # Merge layout into interaction map
+        interaction_map = []
+        if isinstance(layout, list):
+            interaction_map.extend(layout)
+        if isinstance(interactions, list):
+            interaction_map.extend(interactions)
 
         analysis_result = AnalysisResult(
             project_id=request.project_id,
             component_tree=component_tree,
-            design_tokens=design_tokens,
+            design_tokens=base_tokens,
             animation_inventory=animations,
-            interaction_map=layout
+            interaction_map=interaction_map
         )
 
         # 3. Save AnalysisResult to MinIO

@@ -1,10 +1,13 @@
-/** @type {import("tailwindcss").Config} */
-module.exports = {
-  content: ["./app/**/*.{js,ts,jsx,tsx}", "./components/**/*.{js,ts,jsx,tsx}"],
-  theme: {
-    extend: {
-      colors: {{ colors }},
-    },
-  },
-  plugins: [],
-};
+@import "tailwindcss";
+
+@theme {
+{% for color_name, color_value in colors.items() %}
+  --color-{{ color_name }}: {{ color_value }};
+{% endfor %}
+}
+
+@layer utilities {
+  .animate-in {
+    animation: fadeIn 0.5s ease-out;
+  }
+}

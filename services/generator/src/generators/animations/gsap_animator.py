@@ -10,5 +10,4 @@ class GSAPAnimator:
     async def generate(self, spec: AnimationSpec, format: str) -> dict:
         prompt = build_animation_user_prompt(spec.model_dump(), format)
         code = await self.llm.generate_completion(ANIMATION_SYSTEM_PROMPT, prompt)
-        return {"code": self.template.render(animation_code=code.strip('`
- '))}
+        return {"code": self.template.render(animation_code=code.strip('`\n '))}
