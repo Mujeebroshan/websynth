@@ -20,7 +20,9 @@ async def apply_fix(state: PipelineState) -> dict:
                 "project_id": state["project_id"],
                 "code": state.get("generated_code", ""),
                 "errors": state.get("visual_findings", []),
-                "framework": state.get("target_framework", "react")
+                "framework": state.get("target_framework", "react"),
+                "model": state.get("codegen_model"),
+                "api_key": state.get("codegen_api_key")
             }
             response = await client.post(f"{generator_url}/generate/partial", json=payload)
             if response.status_code == 200:

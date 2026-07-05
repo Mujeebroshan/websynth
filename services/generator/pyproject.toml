@@ -11,7 +11,8 @@ dependencies = [
     "jinja2>=3.1.4",
     "minio>=7.2.8",
     "beautifulsoup4>=4.12.3",
-    "cssutils>=2.11.1"
+    "cssutils>=2.11.1",
+    "litellm>=1.49.5"
 ]
 
 [project.optional-dependencies]

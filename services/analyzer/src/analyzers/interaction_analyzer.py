@@ -1,10 +1,11 @@
+from typing import Optional
 from typing import Dict, Any, List
 from src.clients.llm_client import LLMClient
 import json
 
 class InteractionAnalyzer:
-    def __init__(self):
-        self.llm = LLMClient()
+    def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
+        self.llm = LLMClient(model=model, api_key=api_key)
         self.prompt = """
         You are a UX/UI expert. Analyze the provided HTML, CSS, and list of JS libraries to identify the main interactive elements (e.g., modals, carousels, dropdowns, accordions).
         Return ONLY a JSON list of dictionaries, where each dictionary represents an interaction type.

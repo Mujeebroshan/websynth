@@ -3,27 +3,30 @@ from pydantic import BaseModel
 from typing import Dict, Any, Optional
 import asyncio
 from src.orchestrator import GeneratorOrchestrator
-
-app = FastAPI(title="Generator Service")
-orchestrator = GeneratorOrchestrator()
-
 from src.clients.llm_client import LLMClient
 from src.prompts.repair_prompt import REPAIR_SYSTEM_PROMPT
+
+app = FastAPI(title="Generator Service")
 
 class PartialGenerateRequest(BaseModel):
     project_id: str
     code: str
     errors: list
     framework: str
+    model: Optional[str] = None
+    api_key: Optional[str] = None
 
 class GenerateRequest(BaseModel):
     analysis_result_path: str
     project_id: str
     output_format: str
     job_id: str
+    model: Optional[str] = None
+    api_key: Optional[str] = None
 
 async def run_generate_task_async(req: GenerateRequest):
     try:
+        orchestrator = GeneratorOrchestrator(model=req.model, api_key=req.api_key)
         zip_path = await orchestrator.run(req.project_id, req.output_format)
         print(f"Generated {req.output_format} project at {zip_path}")
     except Exception as e:
@@ -39,7 +42,7 @@ async def generate(req: GenerateRequest, background_tasks: BackgroundTasks):
 
 @app.post("/generate/partial")
 async def partial_generate(req: PartialGenerateRequest):
-    llm = LLMClient()
+    llm = LLMClient(model=req.model, api_key=req.api_key)
     
     error_class = "general"
     for e in req.errors:

@@ -1,10 +1,11 @@
+from typing import Optional
 from typing import Dict, Any
 from src.clients.llm_client import LLMClient
 import json
 
 class TypographyAnalyzer:
-    def __init__(self):
-        self.llm = LLMClient()
+    def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
+        self.llm = LLMClient(model=model, api_key=api_key)
         self.prompt = """
         You are a design system expert. Extract typography information from the provided CSS and metadata.
         Identify the main font families, base sizes, and headings styles.

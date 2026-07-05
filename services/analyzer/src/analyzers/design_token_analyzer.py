@@ -1,3 +1,4 @@
+from typing import Optional
 from typing import Dict, Any
 from src.clients.llm_client import LLMClient
 from src.prompts.design_token_prompt import DESIGN_TOKEN_PROMPT
@@ -5,8 +6,8 @@ from src.models.design_tokens import DesignTokens
 from pydantic import ValidationError
 
 class DesignTokenAnalyzer:
-    def __init__(self):
-        self.llm = LLMClient()
+    def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
+        self.llm = LLMClient(model=model, api_key=api_key)
 
     async def analyze(self, data: Dict[str, Any]) -> DesignTokens:
         user_prompt = f"Analyze the following data: {str(data)}"

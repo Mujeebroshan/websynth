@@ -2,7 +2,6 @@
 name = "gateway"
 version = "0.1.0"
 description = "WebSynth FastAPI Gateway"
-readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.138.0",
@@ -15,7 +14,9 @@ dependencies = [
     "redis>=5.0.0",
     "celery>=5.4.0",
     "httpx",
-    "websockets"
+    "websockets",
+    "python-multipart>=0.0.9",
+    "minio"
 ]
 
 [build-system]
@@ -25,3 +26,6 @@ build-backend = "hatchling.build"
 [tool.ruff]
 line-length = 100
 target-version = "py313"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]

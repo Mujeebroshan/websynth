@@ -7,7 +7,12 @@ async def analyze_dispatcher(state: PipelineState) -> dict:
     await ws.broadcast_progress(state["job_id"], "ANALYZE", 10, "Dispatching analysis job...")
     
     http = HttpTool()
-    payload = {"project_id": state["project_id"], "crawl_result_path": state["crawl_result_path"]}
+    payload = {
+        "project_id": state["project_id"], 
+        "crawl_result_path": state["crawl_result_path"],
+        "model": state.get("vision_model"),
+        "api_key": state.get("vision_api_key")
+    }
     response = await http.post("http://analyzer:8002/analyze", payload, timeout=300)
     
     updates = {"stage": "analyze_dispatched"}

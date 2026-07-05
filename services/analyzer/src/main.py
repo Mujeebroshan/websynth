@@ -25,6 +25,8 @@ except Exception as e:
 class AnalyzeRequest(BaseModel):
     crawl_result_path: str  # e.g., minio://websynth-assets/default/crawl_result.json
     project_id: str
+    model: Optional[str] = None
+    api_key: Optional[str] = None
 
 class AnalyzeResponse(BaseModel):
     status: str
@@ -64,21 +66,31 @@ async def analyze(request: AnalyzeRequest):
         from src.analyzers.interaction_analyzer import InteractionAnalyzer
         from src.models.analysis_result import AnalysisResult
 
-        comp_analyzer = ComponentAnalyzer()
-        token_analyzer = DesignTokenAnalyzer()
-        anim_analyzer = AnimationAnalyzer()
-        layout_analyzer = LayoutAnalyzer()
-        color_analyzer = ColorAnalyzer()
-        typo_analyzer = TypographyAnalyzer()
-        interaction_analyzer = InteractionAnalyzer()
+        comp_analyzer = ComponentAnalyzer(model=request.model, api_key=request.api_key)
+        token_analyzer = DesignTokenAnalyzer(model=request.model, api_key=request.api_key)
+        anim_analyzer = AnimationAnalyzer(model=request.model, api_key=request.api_key)
+        layout_analyzer = LayoutAnalyzer(model=request.model, api_key=request.api_key)
+        color_analyzer = ColorAnalyzer(model=request.model, api_key=request.api_key)
+        typo_analyzer = TypographyAnalyzer(model=request.model, api_key=request.api_key)
+        interaction_analyzer = InteractionAnalyzer(model=request.model, api_key=request.api_key)
 
-        # Gather results (in parallel where possible, but await sequentially for now)
+        import asyncio
+
+        # Gather results sequentially with rate limit delay for free tier APIs (5 RPM)
+        rate_limit_delay = 13 if (not request.model or "gemini" in request.model) else 0
+
         component_tree = await comp_analyzer.analyze(crawl_data)
+        if rate_limit_delay: await asyncio.sleep(rate_limit_delay)
         
         # Design tokens combine three analyzers
         base_tokens = await token_analyzer.analyze(crawl_data)
+        if rate_limit_delay: await asyncio.sleep(rate_limit_delay)
+        
         colors = await color_analyzer.analyze(crawl_data)
+        if rate_limit_delay: await asyncio.sleep(rate_limit_delay)
+        
         typography = await typo_analyzer.analyze(crawl_data)
+        if rate_limit_delay: await asyncio.sleep(rate_limit_delay)
         
         # Update base tokens with specialized analyzer outputs
         if colors:
@@ -87,7 +99,11 @@ async def analyze(request: AnalyzeRequest):
             base_tokens.typography.update(typography)
             
         animations = await anim_analyzer.analyze(crawl_data)
+        if rate_limit_delay: await asyncio.sleep(rate_limit_delay)
+        
         layout = await layout_analyzer.analyze(crawl_data)
+        if rate_limit_delay: await asyncio.sleep(rate_limit_delay)
+        
         interactions = await interaction_analyzer.analyze(crawl_data)
 
         # Merge layout into interaction map

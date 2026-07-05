@@ -1,25 +1,30 @@
 import httpx
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Form, UploadFile, File
+from typing import Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from src.core.database import get_db
 from src.models.job import Job
 
 router = APIRouter()
 
-class CrawlRequest(BaseModel):
-    url: str
-    project_id: str
-    output_format: str = "html"
-
 @router.post("")
-async def start_crawl(req: CrawlRequest, db: AsyncSession = Depends(get_db)):
+async def start_crawl(
+    url: Optional[str] = Form(None),
+    project_id: str = Form("tmp-123"),
+    output_format: str = Form("html"),
+    vision_model: Optional[str] = Form(None),
+    vision_api_key: Optional[str] = Form(None),
+    codegen_model: Optional[str] = Form(None),
+    codegen_api_key: Optional[str] = Form(None),
+    file: Optional[UploadFile] = File(None),
+    db: AsyncSession = Depends(get_db)
+):
     # 1. Create job record in PostgreSQL
     # If project_id is not an integer, we set it to None to avoid FK constraint issues,
     # but we still pass the original string project_id to the agents service.
     db_project_id = None
-    if req.project_id.isdigit():
-        db_project_id = int(req.project_id)
+    if project_id and project_id.isdigit():
+        db_project_id = int(project_id)
         
     job = Job(project_id=db_project_id, status="pending")
     db.add(job)
@@ -28,13 +33,24 @@ async def start_crawl(req: CrawlRequest, db: AsyncSession = Depends(get_db)):
     
     job_id_str = str(job.id)
     
+    import base64
+    image_base64 = None
+    if file:
+        content = await file.read()
+        image_base64 = base64.b64encode(content).decode('utf-8')
+    
     # 2. Call agents:8004/run
     agents_url = "http://agents:8004/run"
     payload = {
         "job_id": job_id_str,
-        "url": req.url,
-        "project_id": req.project_id,
-        "output_format": req.output_format
+        "url": url,
+        "image_base64": image_base64,
+        "project_id": project_id,
+        "output_format": output_format,
+        "vision_model": vision_model,
+        "vision_api_key": vision_api_key,
+        "codegen_model": codegen_model,
+        "codegen_api_key": codegen_api_key,
     }
     
     async with httpx.AsyncClient() as client:

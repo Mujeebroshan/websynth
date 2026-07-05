@@ -11,10 +11,11 @@ from src.validators.css_validator import validate_css
 from src.validators.react_validator import validate_react
 from src.validators.output_validator import OutputValidator
 from src.prompts.repair_prompt import REPAIR_SYSTEM_PROMPT
+from typing import Optional
 
 class GeneratorOrchestrator:
-    def __init__(self):
-        self.llm_client = LLMClient()
+    def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
+        self.llm_client = LLMClient(model=model, api_key=api_key)
         self.minio_client = MinioClient()
         self.packager = Packager()
         self.output_validator = OutputValidator()

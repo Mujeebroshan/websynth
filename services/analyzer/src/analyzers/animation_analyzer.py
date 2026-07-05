@@ -1,3 +1,4 @@
+from typing import Optional
 from typing import Dict, Any, List
 from src.clients.llm_client import LLMClient
 from src.prompts.animation_analysis_prompt import ANIMATION_ANALYSIS_PROMPT
@@ -5,8 +6,8 @@ from src.models.animation_spec import AnimationSpec
 from pydantic import ValidationError
 
 class AnimationAnalyzer:
-    def __init__(self):
-        self.llm = LLMClient()
+    def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
+        self.llm = LLMClient(model=model, api_key=api_key)
 
     async def analyze(self, data: Dict[str, Any]) -> List[AnimationSpec]:
         user_prompt = f"Analyze the following data: {str(data)}"

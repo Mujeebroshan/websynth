@@ -1,10 +1,11 @@
+from typing import Optional
 from typing import Dict, Any
 from src.clients.llm_client import LLMClient
 import json
 
 class ColorAnalyzer:
-    def __init__(self):
-        self.llm = LLMClient()
+    def __init__(self, model: Optional[str] = None, api_key: Optional[str] = None):
+        self.llm = LLMClient(model=model, api_key=api_key)
         self.prompt = """
         You are a design system expert. Extract a primary, secondary, accent, background, and text color from the provided webpage data (CSS and metadata).
         Return ONLY a JSON dictionary where keys are color roles (e.g., 'primary', 'secondary', 'background', 'text') and values are hex color codes or CSS variables.

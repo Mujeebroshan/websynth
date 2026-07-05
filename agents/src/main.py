@@ -4,11 +4,18 @@ from pydantic import BaseModel
 
 app = FastAPI(title="WebSynth Agents Pipeline")
 
+from typing import Optional
+
 class RunRequest(BaseModel):
     job_id: str
-    url: str
+    url: Optional[str] = None
+    image_base64: Optional[str] = None
     project_id: str
     output_format: str
+    vision_model: Optional[str] = None
+    vision_api_key: Optional[str] = None
+    codegen_model: Optional[str] = None
+    codegen_api_key: Optional[str] = None
 
 import os
 import psycopg
@@ -23,8 +30,13 @@ async def execute_graph(req: RunRequest):
     initial_state = {
         "job_id": req.job_id,
         "url": req.url,
+        "image_base64": req.image_base64,
         "project_id": req.project_id,
         "output_format": req.output_format,
+        "vision_model": req.vision_model,
+        "vision_api_key": req.vision_api_key,
+        "codegen_model": req.codegen_model,
+        "codegen_api_key": req.codegen_api_key,
         "crawl_result_path": None,
         "analysis_result_path": None,
         "generation_result_path": None,

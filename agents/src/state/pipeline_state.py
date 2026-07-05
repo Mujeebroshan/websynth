@@ -6,9 +6,14 @@ except ImportError:
 
 class PipelineState(TypedDict, total=False):
     job_id: str
-    url: str
+    url: Optional[str]
+    image_base64: Optional[str]
     project_id: str
     output_format: str
+    vision_model: Optional[str]
+    vision_api_key: Optional[str]
+    codegen_model: Optional[str]
+    codegen_api_key: Optional[str]
     
     crawl_result_path: Optional[str]
     analysis_result_path: Optional[str]

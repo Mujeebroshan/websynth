@@ -10,7 +10,9 @@ async def generate_dispatcher(state: PipelineState) -> dict:
         "analysis_result_path": state.get("analysis_result_path", ""),
         "project_id": state["project_id"],
         "output_format": state["output_format"],
-        "job_id": state["job_id"]
+        "job_id": state["job_id"],
+        "model": state.get("codegen_model"),
+        "api_key": state.get("codegen_api_key")
     }
     
     async with httpx.AsyncClient() as client:

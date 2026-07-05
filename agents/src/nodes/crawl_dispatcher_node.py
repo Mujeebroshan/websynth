@@ -7,7 +7,11 @@ async def crawl_dispatcher(state: PipelineState) -> dict:
     await ws.broadcast_progress(state["job_id"], "CRAWL", 10, "Dispatching crawl job...")
     
     http = HttpTool()
-    payload = {"url": state["url"], "project_id": state["project_id"]}
+    payload = {
+        "url": state.get("url"), 
+        "image_base64": state.get("image_base64"),
+        "project_id": state["project_id"]
+    }
     response = await http.post("http://crawler:8001/crawl", payload, timeout=120)
     
     updates = {"stage": "crawl_dispatched"}

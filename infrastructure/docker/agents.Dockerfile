@@ -5,4 +5,4 @@ COPY agents/pyproject.toml .
 RUN uv sync --no-dev
 ENV PATH="/app/.venv/bin:$PATH"
 COPY agents/ .
-CMD ["python", "src/main.py"]
+CMD ["uvicorn", "src.main:app", "--host", "0.0.0.0", "--port", "8004"]
